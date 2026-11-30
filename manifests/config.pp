@@ -94,6 +94,10 @@ class pam::config {
     })
   }
 
+  # pam_ssh_agent_auth is not packaged on every OS (EL10 has none); the OS
+  # capability flag decides whether the sudo stacks may reference it
+  $_enable_ssh_agent_auth = $pam::enable_ssh_agent_auth and $pam::ssh_agent_auth_supported
+
   file {
     default:
       ensure => 'file',
@@ -108,7 +112,7 @@ class pam::config {
         'pam_module_path'                        => 'system-auth',
         'force_revoke'                           => false,
         'tty_audit_users'                        => $pam::tty_audit_users,
-        'enable_ssh_agent_auth'                  => $pam::enable_ssh_agent_auth,
+        'enable_ssh_agent_auth'                  => $_enable_ssh_agent_auth,
         'ssh_agent_auth_authorized_keys_command' => $pam::ssh_agent_auth_authorized_keys_command,
       })
     ;
@@ -117,7 +121,7 @@ class pam::config {
         'pam_module_path'                        => 'sudo',
         'force_revoke'                           => true,
         'tty_audit_users'                        => $pam::tty_audit_users,
-        'enable_ssh_agent_auth'                  => $pam::enable_ssh_agent_auth,
+        'enable_ssh_agent_auth'                  => $_enable_ssh_agent_auth,
         'ssh_agent_auth_authorized_keys_command' => $pam::ssh_agent_auth_authorized_keys_command,
       })
     ;

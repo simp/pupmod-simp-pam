@@ -48,11 +48,24 @@ describe 'pam' do
         let(:params) { { enable_ssh_agent_auth: true } }
 
         it { is_expected.to compile.with_all_deps }
+
+        if os_facts.dig(:os, :release, :major).to_i >= 10
+          # No pam_ssh_agent_auth package exists on EL10
+          it { is_expected.not_to contain_package('pam_ssh_agent_auth') }
+        else
+          it { is_expected.to contain_package('pam_ssh_agent_auth').with_ensure('present') }
+        end
+      end
+
+      context 'with enable_ssh_agent_auth=true and ssh_agent_auth_supported=true' do
+        let(:params) { { enable_ssh_agent_auth: true, ssh_agent_auth_supported: true } }
+
+        it { is_expected.to compile.with_all_deps }
         it { is_expected.to contain_package('pam_ssh_agent_auth').with_ensure('present') }
       end
 
-      context 'with enable_ssh_agent_auth=true and package_ensure=latest' do
-        let(:params) { { enable_ssh_agent_auth: true, package_ensure: 'latest' } }
+      context 'with enable_ssh_agent_auth=true, ssh_agent_auth_supported=true and package_ensure=latest' do
+        let(:params) { { enable_ssh_agent_auth: true, ssh_agent_auth_supported: true, package_ensure: 'latest' } }
 
         it { is_expected.to contain_package('pam_ssh_agent_auth').with_ensure('latest') }
       end

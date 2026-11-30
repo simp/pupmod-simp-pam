@@ -304,8 +304,8 @@ describe 'pam' do
           }
         end
 
-        context 'with enable_ssh_agent_auth = true' do
-          let(:params) { { enable_ssh_agent_auth: true } }
+        context 'with enable_ssh_agent_auth = true and ssh_agent_auth_supported = true' do
+          let(:params) { { enable_ssh_agent_auth: true, ssh_agent_auth_supported: true } }
 
           it {
             is_expected.to contain_file('/etc/pam.d/sudo').with_content(<<~EOM)
@@ -342,10 +342,11 @@ describe 'pam' do
           }
         end
 
-        context 'with enable_ssh_agent_auth = true and a custom authorized_keys_command' do
+        context 'with ssh agent auth enabled and supported and a custom authorized_keys_command' do
           let(:params) do
             {
               enable_ssh_agent_auth: true,
+              ssh_agent_auth_supported: true,
               ssh_agent_auth_authorized_keys_command: '/usr/local/bin/my_keys_helper',
             }
           end
@@ -359,6 +360,19 @@ describe 'pam' do
             is_expected.to contain_file('/etc/pam.d/sudo-i')
               .with_content(%r{^auth sufficient pam_ssh_agent_auth\.so authorized_keys_command=/usr/local/bin/my_keys_helper$})
           }
+        end
+
+        context 'with enable_ssh_agent_auth = true and the OS default ssh_agent_auth_supported' do
+          let(:params) { { enable_ssh_agent_auth: true } }
+
+          if os_facts.dig(:os, :release, :major).to_i >= 10
+            # No pam_ssh_agent_auth package exists on EL10, so sudo must not reference it
+            it { is_expected.to contain_file('/etc/pam.d/sudo').without_content(%r{pam_ssh_agent_auth\.so}) }
+            it { is_expected.to contain_file('/etc/pam.d/sudo-i').without_content(%r{pam_ssh_agent_auth\.so}) }
+          else
+            it { is_expected.to contain_file('/etc/pam.d/sudo').with_content(%r{^auth sufficient pam_ssh_agent_auth\.so }) }
+            it { is_expected.to contain_file('/etc/pam.d/sudo-i').with_content(%r{^auth sufficient pam_ssh_agent_auth\.so }) }
+          end
         end
 
         context 'with enable_ssh_agent_auth defaulting to false' do
