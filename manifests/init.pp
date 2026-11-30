@@ -248,6 +248,8 @@
 #
 #   * The ``pam_ssh_agent_auth`` package typically ships in EPEL on RHEL-like
 #     systems; ensure the appropriate repository is enabled.
+#   * The package does not exist on EL10 or later, so compilation fails there
+#     when this is ``true``.
 #
 # @param ssh_agent_auth_authorized_keys_command
 #   Absolute path to the helper used by ``pam_ssh_agent_auth.so`` to look up
@@ -534,6 +536,10 @@ class pam (
   Boolean                         $pwhistory_conf_supported            = false,
   Boolean                         $authconfig_present                  = false
 ) {
+  if $enable_ssh_agent_auth and Integer($facts['os']['release']['major']) >= 10 {
+    fail('pam::enable_ssh_agent_auth is not supported on EL10 or later: no pam_ssh_agent_auth package is available')
+  }
+
   # The third parameter opts out of the `strict` setting so this can never abort
   # compilation: these parameters still drive the transitional shim cleanup in
   # pam::config, and failing the catalog would prevent the very cleanup this

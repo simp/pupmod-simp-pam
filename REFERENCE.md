@@ -618,6 +618,8 @@ matches one returned by ``ssh_agent_auth_authorized_keys_command``.
 
 * The ``pam_ssh_agent_auth`` package typically ships in EPEL on RHEL-like
   systems; ensure the appropriate repository is enabled.
+* The package does not exist on EL10 or later, so compilation fails there
+  when this is ``true``.
 
 Default value: `false`
 
