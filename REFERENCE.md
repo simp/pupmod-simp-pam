@@ -129,6 +129,7 @@ The following parameters are available in the `pam` class:
 * [`pwquality_dictcheck_supported`](#-pam--pwquality_dictcheck_supported)
 * [`faillock_conf_supported`](#-pam--faillock_conf_supported)
 * [`pwhistory_conf_supported`](#-pam--pwhistory_conf_supported)
+* [`ssh_agent_auth_supported`](#-pam--ssh_agent_auth_supported)
 * [`authconfig_present`](#-pam--authconfig_present)
 
 ##### <a name="-pam--password_check_backend"></a>`password_check_backend`
@@ -616,10 +617,12 @@ Install ``pam_ssh_agent_auth`` and enable it for ``sudo`` and ``sudo-i``
 so users may authenticate using an SSH agent identity whose public key
 matches one returned by ``ssh_agent_auth_authorized_keys_command``.
 
-* The ``pam_ssh_agent_auth`` package typically ships in EPEL on RHEL-like
-  systems; ensure the appropriate repository is enabled.
-* The package does not exist on EL10 or later, so compilation fails there
-  when this is ``true``.
+* The ``pam_ssh_agent_auth`` package comes from the OS repositories on
+  EL8 (BaseOS) and EL9 (AppStream).
+* Ignored, with a warning, where ``ssh_agent_auth_supported`` is
+  ``false``. That is the default on EL10, which has no
+  ``pam_ssh_agent_auth`` package; EPEL 10 ships ``pam_ssh_user_auth``,
+  its successor, which this module does not manage.
 
 Default value: `false`
 
@@ -982,6 +985,17 @@ Data type: `Boolean`
 
 Whether the OS supports /etc/security/pwhistory.conf
 This is automatically set via Hiera based on OS version
+
+Default value: `false`
+
+##### <a name="-pam--ssh_agent_auth_supported"></a>`ssh_agent_auth_supported`
+
+Data type: `Boolean`
+
+Whether the OS provides the ``pam_ssh_agent_auth`` package, so that
+``enable_ssh_agent_auth`` can take effect
+This is automatically set via Hiera based on OS version; set it to
+``true`` where a package is available from another repository
 
 Default value: `false`
 

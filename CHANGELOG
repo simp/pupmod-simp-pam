@@ -1,6 +1,7 @@
-* Mon Nov 30 2026 Hazel Caballero <hazel@sicura.us> - 9.5.1
-- Fail compilation with a clear message when `pam::enable_ssh_agent_auth` is set
-  on EL10 or later, where no `pam_ssh_agent_auth` package exists
+* Mon Nov 30 2026 Hazel Caballero <hazel@sicura.us> - 9.6.0
+- Add `pam::ssh_agent_auth_supported`, set via Hiera for each OS
+- `pam::enable_ssh_agent_auth` is now ignored, with a warning, on EL10, which
+  has no `pam_ssh_agent_auth` package; it no longer fails the package install
 
 * Thu Oct 08 2026 Steven Pritchard <steve@sicura.us> - 9.5.0
 - Add support for OpenVox 9

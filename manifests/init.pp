@@ -246,10 +246,12 @@
 #   so users may authenticate using an SSH agent identity whose public key
 #   matches one returned by ``ssh_agent_auth_authorized_keys_command``.
 #
-#   * The ``pam_ssh_agent_auth`` package typically ships in EPEL on RHEL-like
-#     systems; ensure the appropriate repository is enabled.
-#   * The package does not exist on EL10 or later, so compilation fails there
-#     when this is ``true``.
+#   * The ``pam_ssh_agent_auth`` package comes from the OS repositories on
+#     EL8 (BaseOS) and EL9 (AppStream).
+#   * Ignored, with a warning, where ``ssh_agent_auth_supported`` is
+#     ``false``. That is the default on EL10, which has no
+#     ``pam_ssh_agent_auth`` package; EPEL 10 ships ``pam_ssh_user_auth``,
+#     its successor, which this module does not manage.
 #
 # @param ssh_agent_auth_authorized_keys_command
 #   Absolute path to the helper used by ``pam_ssh_agent_auth.so`` to look up
@@ -433,6 +435,12 @@
 #   Whether the OS supports /etc/security/pwhistory.conf
 #   This is automatically set via Hiera based on OS version
 #
+# @param ssh_agent_auth_supported
+#   Whether the OS provides the ``pam_ssh_agent_auth`` package, so that
+#   ``enable_ssh_agent_auth`` can take effect
+#   This is automatically set via Hiera based on OS version; set it to
+#   ``true`` where a package is available from another repository
+#
 # @param authconfig_present
 #   Deprecated. authconfig only existed on platforms this module no longer
 #   supports (EL7, Amazon Linux 2), so this no longer installs the shim.
@@ -534,12 +542,9 @@ class pam (
   Boolean                         $pwquality_dictcheck_supported       = false,
   Boolean                         $faillock_conf_supported             = false,
   Boolean                         $pwhistory_conf_supported            = false,
+  Boolean                         $ssh_agent_auth_supported            = false,
   Boolean                         $authconfig_present                  = false
 ) {
-  if $enable_ssh_agent_auth and Integer($facts['os']['release']['major']) >= 10 {
-    fail('pam::enable_ssh_agent_auth is not supported on EL10 or later: no pam_ssh_agent_auth package is available')
-  }
-
   # The third parameter opts out of the `strict` setting so this can never abort
   # compilation: these parameters still drive the transitional shim cleanup in
   # pam::config, and failing the catalog would prevent the very cleanup this
@@ -555,6 +560,10 @@ class pam (
   if simplib::lookup('simp_options::pam', { 'default_value' => true }) {
     if $enable {
       simplib::assert_metadata( $module_name )
+
+      if $enable_ssh_agent_auth and !$ssh_agent_auth_supported {
+        warning("${module_name}: 'pam::enable_ssh_agent_auth' is ignored because pam_ssh_agent_auth is not available on ${facts['os']['name']} ${facts['os']['release']['major']}. Set 'pam::ssh_agent_auth_supported' to true if a package is available.")
+      }
 
       include 'pam::install'
       include 'pam::config'

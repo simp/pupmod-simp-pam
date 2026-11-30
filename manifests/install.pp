@@ -11,7 +11,7 @@ class pam::install {
     package { 'libpwquality': ensure => $pam::package_ensure }
   }
 
-  if $pam::enable_ssh_agent_auth {
+  if $pam::enable_ssh_agent_auth and $pam::ssh_agent_auth_supported {
     package { 'pam_ssh_agent_auth': ensure => $pam::package_ensure }
   }
 }
