@@ -55,6 +55,15 @@ describe 'pam::auth' do
           end
         end
 
+        context 'with pam using an existing authselect profile' do
+          let(:title) { 'system' }
+          let(:pre_condition) do
+            'class { "pam": auth_sections => [], use_authselect => true, authselect_manage_profile => false }'
+          end
+
+          it { is_expected.to compile.and_raise_error(%r{selected authselect profile owns them}) }
+        end
+
         # cracklib_retry_in_auth_file lets a site emit the pam_pwquality retry
         # option on the password line of system-auth/password-auth (opt-in;
         # e.g. required by the Oracle Linux 9 STIG, V-271612). It is off by

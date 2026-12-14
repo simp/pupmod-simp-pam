@@ -1,3 +1,19 @@
+* Mon Dec 14 2026 Steven Pritchard <steve@sicura.us> - 9.7.0
+- Add `pam::authselect_manage_profile`. Set it to `false`, with
+  `pam::use_authselect`, to keep an authselect profile that already exists on
+  the node: the module then creates no profile and writes no `*-auth` files,
+  and still manages `pwquality.conf`, `faillock.conf`, `pwhistory.conf`,
+  `sudo` and `other`
+- Add `pam::authselect_profile_options`, the features to select the profile
+  with. With `pam::authselect_manage_profile` set to `false`, the existing
+  profile `pam::authselect_profile_name` is only selected when this is set
+- Fix a compilation failure with `pam::use_authselect` when
+  `authselect::profile_options` is set in Hiera
+- `pam::auth_basedir` now defaults to the directory of the
+  `pam::authselect_profile_name` vendor profile. Before, the `*-auth` files
+  were always written to `/usr/share/authselect/vendor/simp`, so a profile
+  with any other name was selected without them
+
 * Mon Nov 30 2026 Hazel Caballero <hazel@sicura.us> - 9.6.0
 - Add `pam::ssh_agent_auth_supported`, set via Hiera for each OS
 - `pam::enable_ssh_agent_auth` is now ignored, with a warning, on EL10, which

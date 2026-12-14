@@ -149,8 +149,12 @@ define pam::auth (
     fail("\$name must be one of '${_valid_targets_join}'.")
   }
 
+  if $pam::use_authselect and !$pam::authselect_manage_profile {
+    fail("pam::auth[${name}]: the *-auth files cannot be managed while 'pam::use_authselect' is true and 'pam::authselect_manage_profile' is false, because the selected authselect profile owns them.")
+  }
+
   $basedir = $pam::use_authselect ? {
-    true => $pam::auth_basedir,
+    true    => pick($pam::auth_basedir, "/usr/share/authselect/vendor/${pam::authselect_profile_name}"),
     default => '/etc/pam.d',
   }
 

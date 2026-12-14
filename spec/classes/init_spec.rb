@@ -201,6 +201,98 @@ describe 'pam' do
         )
         }
         it { is_expected.to contain_class('authselect').with_profile('simp') }
+        it { is_expected.to contain_file('/usr/share/authselect/vendor/simp/system-auth') }
+        it { is_expected.not_to contain_file('/etc/pam.d/system-auth') }
+        it { is_expected.to contain_pam__auth('system').that_comes_before('Class[authselect::config]') }
+        it { is_expected.to contain_authselect__custom_profile('simp').that_comes_before('Pam::Auth[system]') }
+      end
+
+      context 'with use_authselect and authselect::profile_options in Hiera' do
+        let(:hieradata) { 'pam_authselect_profile_options' }
+        let(:params) { { use_authselect: true } }
+
+        it { is_expected.to compile.with_all_deps }
+        it { is_expected.to contain_class('authselect').with_profile('simp').with_profile_options(['with-faillock']) }
+        it { is_expected.to contain_pam__auth('system').that_comes_before('Class[authselect::config]') }
+      end
+
+      context 'with use_authselect and authselect_profile_options' do
+        let(:params) { { use_authselect: true, authselect_profile_options: ['with-mkhomedir'] } }
+
+        it { is_expected.to compile.with_all_deps }
+        it { is_expected.to contain_class('authselect').with_profile('simp').with_profile_options(['with-mkhomedir']) }
+      end
+
+      context 'with use_authselect and a different authselect_profile_name' do
+        let(:params) { { use_authselect: true, authselect_profile_name: 'site' } }
+
+        it { is_expected.to compile.with_all_deps }
+        it { is_expected.to contain_authselect__custom_profile('site') }
+        it { is_expected.to contain_class('authselect').with_profile('site') }
+        it { is_expected.to contain_file('/usr/share/authselect/vendor/site/system-auth') }
+        it { is_expected.not_to contain_file('/usr/share/authselect/vendor/simp/system-auth') }
+      end
+
+      context 'with use_authselect and auth_basedir set' do
+        let(:params) { { use_authselect: true, auth_basedir: '/usr/share/authselect/vendor/other' } }
+
+        it { is_expected.to compile.with_all_deps }
+        it { is_expected.to contain_file('/usr/share/authselect/vendor/other/system-auth') }
+      end
+
+      context 'with use_authselect and authselect::profile_manage false in Hiera' do
+        let(:hieradata) { 'pam_authselect_profile_manage_false' }
+        let(:params) { { use_authselect: true } }
+
+        it { is_expected.to compile.with_all_deps }
+        it { is_expected.not_to contain_class('authselect::config') }
+        it { is_expected.to contain_file('/usr/share/authselect/vendor/simp/system-auth') }
+      end
+
+      context 'with use_authselect and authselect_manage_profile false' do
+        let(:params) do
+          {
+            use_authselect: true,
+            authselect_manage_profile: false,
+            authselect_profile_name: 'custom/vendorprofile',
+            manage_faillock_conf: true,
+          }
+        end
+
+        it { is_expected.to compile.with_all_deps }
+        it { is_expected.not_to contain_class('authselect') }
+        it { is_expected.to have_authselect__custom_profile_resource_count(0) }
+        it { is_expected.to have_pam__auth_resource_count(0) }
+        it { is_expected.not_to contain_file('/etc/pam.d/system-auth') }
+        it { is_expected.not_to contain_file('/etc/pam.d/system-auth-ac') }
+        it { is_expected.not_to contain_file('/usr/share/authselect/vendor/custom/vendorprofile/system-auth') }
+        it { is_expected.to contain_file('/etc/pam.d/sudo') }
+        it { is_expected.to contain_file('/etc/pam.d/other') }
+
+        if os_facts[:os][:release][:major].to_i >= 8
+          it { is_expected.to contain_file('/etc/security/faillock.conf') }
+        end
+
+        context 'with authselect_profile_options set' do
+          let(:params) { super().merge(authselect_profile_options: ['with-faillock', 'with-mkhomedir']) }
+
+          it { is_expected.to compile.with_all_deps }
+          it {
+            is_expected.to contain_class('authselect').with(
+              profile: 'custom/vendorprofile',
+              profile_options: ['with-faillock', 'with-mkhomedir'],
+            )
+          }
+          it { is_expected.to have_authselect__custom_profile_resource_count(0) }
+          it { is_expected.to have_pam__auth_resource_count(0) }
+        end
+
+        context 'with authselect_profile_options empty' do
+          let(:params) { super().merge(authselect_profile_options: []) }
+
+          it { is_expected.to compile.with_all_deps }
+          it { is_expected.to contain_class('authselect').with(profile: 'custom/vendorprofile', profile_options: []) }
+        end
       end
     end
   end

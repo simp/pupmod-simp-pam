@@ -344,20 +344,75 @@
 #   major release.
 #
 # @param use_authselect
-#   If true, the files created in this module will be created in a simp directory
-#   and authselect will simply include the files created under that new directory.
-#   In short, if this value is true, the files will be created the same way, they
-#   will just live under a different directory and be included by the original files
+#   Manage PAM through authselect rather than writing the ``*-auth`` files
+#   directly into ``/etc/pam.d``
+#
+#   * With ``authselect_manage_profile`` true (the default), the module
+#     creates the vendor profile ``authselect_profile_name``, writes its
+#     ``*-auth`` files there, and selects it
+#   * With ``authselect_manage_profile`` false, the module uses a profile that
+#     already exists and leaves its PAM stack alone
+#
+# @param authselect_manage_profile
+#   Whether to create and select the ``authselect_profile_name`` vendor
+#   profile when ``use_authselect`` is true
+#
+#   * Set to false on a node that must keep an existing authselect profile,
+#     such as a custom profile installed by an identity product. The module
+#     then writes no ``*-auth`` files (``auth_sections`` is ignored) and
+#     creates no profile. It still manages the files outside the profile's
+#     stack: ``pwquality.conf``, ``sudo``, ``other``, and ``faillock.conf`` and
+#     ``pwhistory.conf`` when ``manage_faillock_conf`` and
+#     ``manage_pwhistory_conf`` are set
+#   * The parameters that only set arguments on the ``*-auth`` lines
+#     (``deny``, ``remember``, ``hash_algorithm``, and so on) have no effect in
+#     that mode, and arguments on the profile's own PAM lines take precedence
+#     over the ``*.conf`` files
+#   * Which profile is selected is controlled by
+#     ``authselect_profile_options``
 #
 # @param authselect_profile_name
-#   The name of the authselect profile to create and use.
+#   The authselect profile to use
+#
+#   * With ``authselect_manage_profile`` true, the name of the vendor profile
+#     to create and select
+#   * With ``authselect_manage_profile`` false, the ID of the existing profile
+#     to select, as shown by ``authselect current`` (for example
+#     ``custom/vendorprofile``). It is only selected when
+#     ``authselect_profile_options`` is set
+#
+# @param authselect_profile_options
+#   The authselect features to enable on the selected profile, such as
+#   ``with-faillock`` or ``with-mkhomedir``
+#
+#   * ``undef`` (the default) with ``authselect_manage_profile`` true: the
+#     features come from the ``authselect::profile_options`` Hiera data, as
+#     before
+#   * ``undef`` with ``authselect_manage_profile`` false: the module leaves
+#     the profile selection and its features alone and does not declare the
+#     ``authselect`` class, which a site may then include itself
+#   * An Array, ``[]`` included, with ``authselect_manage_profile`` false:
+#     the module selects ``authselect_profile_name`` with exactly these
+#     features, removing any others. List every feature the profile should
+#     keep
 #
 # @param authselect_base_profile
-#   The base profile to use when creating the 'simp' authselect profile.
-#   This is only used if 'use_authselect' is true. The default is 'sssd'.
+#   The profile that the ``authselect_profile_name`` vendor profile is created
+#   from
+#
+#   * Only used when ``use_authselect`` and ``authselect_manage_profile`` are
+#     both true
+#   * Has no effect once the profile exists
+#   * The ``authselect`` module 1.x accepts only ``sssd``, ``winbind``,
+#     ``nis`` or ``minimal``. 2.x accepts any profile ID, including
+#     ``local`` on EL10 and ``custom/...`` profiles
 #
 # @param auth_basedir
-#   The directory in which the auth files will be created
+#   The directory in which the ``*-auth`` files are created when
+#   ``use_authselect`` is true
+#
+#   * Defaults to the ``authselect_profile_name`` vendor profile directory,
+#     ``/usr/share/authselect/vendor/<authselect_profile_name>``
 #
 # @param package_ensure
 #   Ensure setting for all packages installed by this module
@@ -512,12 +567,14 @@ class pam (
   Optional[String]                $system_auth_content       = undef,
   Optional[String]                $password_auth_content     = undef,
   Optional[String]                $smartcard_auth_content    = undef,
-  StdLib::Absolutepath            $auth_basedir              = '/usr/share/authselect/vendor/simp',
+  Optional[Stdlib::Absolutepath]  $auth_basedir              = undef,
   Boolean                         $enable                    = true,
   Boolean                         $enable_warning            = true,
   Boolean                         $disable_authconfig        = true,
   Boolean                         $use_authselect            = simplib::lookup('simp_options::authselect', { 'default_value' => false }),
+  Boolean                         $authselect_manage_profile = true,
   String                          $authselect_profile_name   = 'simp',
+  Optional[Array[String[1]]]      $authselect_profile_options = undef,
   String                          $authselect_base_profile   = 'sssd',
   Simplib::PackageEnsure          $package_ensure            = simplib::lookup('simp_options::package_ensure', { 'default_value' => 'present' }),
   Boolean                         $faillock                  = true,

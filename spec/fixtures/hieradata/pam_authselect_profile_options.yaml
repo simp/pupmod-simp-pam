@@ -1,0 +1,3 @@
+---
+authselect::profile_options:
+  - with-faillock
