@@ -24,6 +24,8 @@
     * [/etc/security/faillock.conf Example With All Parameters](#etcsecurityfaillockconf-hieradata-example-with-all-parameters)
   * [Managing /etc/security/pwhistory.conf](#managing-etcsecuritypwhistoryconf)
     * [/etc/security/pwhistory.conf Example With All Parameters](#etcsecuritypwhistoryconf-hieradata-example-with-all-parameters)
+  * [Using authselect](#using-authselect)
+    * [Using an existing authselect profile](#using-an-existing-authselect-profile)
 * [Development](#development)
   * [Acceptance tests](#acceptance-tests)
 
@@ -275,6 +277,64 @@ pam::remember_file: '/etc/security/opasswd'
 pam::remember_debug: true
 pam::remember_for_root: true
 ```
+
+### Using authselect
+
+With ``pam::use_authselect`` set to ``true`` (it defaults to
+``simp_options::authselect``), the module creates an authselect vendor profile
+named by ``pam::authselect_profile_name`` (``simp`` by default) from
+``pam::authselect_base_profile``, writes its ``*-auth`` files into that
+profile, and selects it. The profile's features come from
+``pam::authselect_profile_options`` if it is set, or from the
+``authselect::profile_options`` Hiera data otherwise.
+
+```yaml
+pam::use_authselect: true
+pam::authselect_profile_options:
+  - with-mkhomedir
+```
+
+#### Using an existing authselect profile
+
+A node may have to keep an authselect profile that it already uses, such as a
+custom profile installed by an identity product. Set
+``pam::authselect_manage_profile`` to ``false`` and the module leaves that
+profile's PAM stack alone: it creates no profile and writes no ``*-auth`` files.
+It still manages the files outside the stack, such as ``pwquality.conf``,
+``/etc/pam.d/sudo`` and ``/etc/pam.d/other``.
+
+```yaml
+pam::use_authselect: true
+pam::authselect_manage_profile: false
+```
+
+By default the module then doesn't select a profile or change its features
+either. To have it enforce the selection, name the profile and list **every**
+feature it should have. The module runs ``authselect select`` with exactly
+those features, so any feature left out is turned off:
+
+```yaml
+pam::use_authselect: true
+pam::authselect_manage_profile: false
+pam::authselect_profile_name: 'custom/vendorprofile'
+pam::authselect_profile_options:
+  - with-faillock
+  - with-mkhomedir
+```
+
+In this mode the settings carried on the ``*-auth`` lines come from the
+profile, so parameters that only set arguments there (``pam::hash_algorithm``,
+``pam::remember`` when ``pam::manage_pwhistory_conf`` is ``false``, and so on)
+have no effect. Faillock and password history settings still take effect
+through ``/etc/security/faillock.conf`` and ``/etc/security/pwhistory.conf``
+when ``pam::manage_faillock_conf`` and ``pam::manage_pwhistory_conf`` are
+``true``. An argument set on one of the profile's own PAM lines overrides the
+same setting in those files.
+
+Anything that relies on a module being in the ``*-auth`` stack also depends on
+the profile. For example, ``pam::access`` rules in ``/etc/security/access.conf``
+are only enforced if the profile loads ``pam_access`` (the ``with-pamaccess``
+feature of the stock profiles), and ``pam::oath`` has no effect.
 
 ## Development
 

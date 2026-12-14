@@ -222,27 +222,53 @@ class pam::config {
     }
   }
 
-  if ! empty($pam::auth_sections) { ::pam::auth { $pam::auth_sections: } }
+  # Only pass profile_options to the authselect class when it is set, so that
+  # the 'authselect::profile_options' Hiera data applies otherwise
+  $_authselect_profile_options = $pam::authselect_profile_options ? {
+    undef   => {},
+    default => { 'profile_options' => $pam::authselect_profile_options },
+  }
 
-  # If $pam::use_authselect is true, select the $pam::authselect_profile_name authselect profile
-  if $pam::use_authselect {
-    # Created the 'simp' authselect profile skeleton with all of the non-pam bits
-    # symlinked from the $pam::authselect_base_profile profile. The pam::auth class
-    # will fill the content of the pam files in a later step.
-    authselect::custom_profile { $pam::authselect_profile_name:
-      base_profile     => $pam::authselect_base_profile,
-      vendor           => true,
-      symlink_meta     => true,
-      symlink_nsswitch => true,
-      symlink_pam      => false,
-      symlink_dconf    => true,
+  if $pam::use_authselect and !$pam::authselect_manage_profile {
+    # Use an existing profile: its PAM stack is left alone, and it is only
+    # selected when the features to select it with have been given
+    if $pam::authselect_profile_options =~ NotUndef {
+      class { 'authselect':
+        profile => $pam::authselect_profile_name,
+        *       => $_authselect_profile_options,
+      }
     }
+  }
+  else {
+    if ! empty($pam::auth_sections) { ::pam::auth { $pam::auth_sections: } }
 
-    class { 'authselect':
-      profile => $pam::authselect_profile_name,
+    # If $pam::use_authselect is true, select the $pam::authselect_profile_name authselect profile
+    if $pam::use_authselect {
+      # Created the 'simp' authselect profile skeleton with all of the non-pam bits
+      # symlinked from the $pam::authselect_base_profile profile. The pam::auth class
+      # will fill the content of the pam files in a later step.
+      authselect::custom_profile { $pam::authselect_profile_name:
+        base_profile     => $pam::authselect_base_profile,
+        vendor           => true,
+        symlink_meta     => true,
+        symlink_nsswitch => true,
+        symlink_pam      => false,
+        symlink_dconf    => true,
+      }
+
+      class { 'authselect':
+        profile => $pam::authselect_profile_name,
+        *       => $_authselect_profile_options,
+      }
+
+      Authselect::Custom_profile[$pam::authselect_profile_name] -> Pam::Auth[$pam::auth_sections]
+
+      # authselect::config, which selects the profile, is only declared when
+      # authselect::profile_manage is true. Its exec titles include the
+      # features, so order against the class rather than an exec.
+      if defined(Class['authselect::config']) {
+        Pam::Auth[$pam::auth_sections] -> Class['authselect::config']
+      }
     }
-
-    Authselect::Custom_profile[$pam::authselect_profile_name] -> Pam::Auth[$pam::auth_sections]
-    Pam::Auth[$pam::auth_sections] -> Exec["authselect set profile=${pam::authselect_profile_name} features=[]"]
   }
 }
