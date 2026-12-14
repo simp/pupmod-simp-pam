@@ -331,6 +331,11 @@ when ``pam::manage_faillock_conf`` and ``pam::manage_pwhistory_conf`` are
 ``true``. An argument set on one of the profile's own PAM lines overrides the
 same setting in those files.
 
+Anything that relies on a module being in the ``*-auth`` stack also depends on
+the profile. For example, ``pam::access`` rules in ``/etc/security/access.conf``
+are only enforced if the profile loads ``pam_access`` (the ``with-pamaccess``
+feature of the stock profiles), and ``pam::oath`` has no effect.
+
 ## Development
 
 Please read our [Contribution Guide](https://simp.readthedocs.io/en/stable/contributors_guide/Contribution_Procedure.html)
