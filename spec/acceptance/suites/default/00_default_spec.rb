@@ -121,8 +121,8 @@ accept_all_exit_codes: true)
         it 'keeps the existing profile and its features' do
           current = authselect_current(host)
           expect(current).to match(%r{Profile ID:\s+custom/existing})
-          expect(current).to match(%r{with-faillock})
-          expect(current).to match(%r{with-pamaccess})
+          expect(current).to include('with-faillock')
+          expect(current).to include('with-pamaccess')
         end
 
         it 'leaves the authselect configuration valid' do
@@ -149,8 +149,8 @@ accept_all_exit_codes: true)
           it 'selects the profile with exactly those features' do
             current = authselect_current(host)
             expect(current).to match(%r{Profile ID:\s+custom/existing})
-            expect(current).to match(%r{with-faillock})
-            expect(current).not_to match(%r{with-pamaccess})
+            expect(current).to include('with-faillock')
+            expect(current).not_to include('with-pamaccess')
             on(host, '/usr/bin/authselect check')
           end
         end
