@@ -1,3 +1,6 @@
+* Tue Dec 15 2026 Mike Riddle <mike@sicura.us> - 9.7.1
+- Allow simp/useradd 5.x
+
 * Mon Dec 14 2026 Steven Pritchard <steve@sicura.us> - 9.7.0
 - Add `pam::authselect_manage_profile`. Set it to `false`, with
   `pam::use_authselect`, to keep an authselect profile that already exists on
