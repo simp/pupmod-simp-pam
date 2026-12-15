@@ -42,9 +42,13 @@ describe 'pam::login_securetty' do
       end
 
       after(:context) do
-        # Put back root's original password field, which may be a locked one
-        on(host, 'usermod -p "$(cat /root/login_test.hash)" root')
-        on(host, 'test "$(getent shadow root | cut -d: -f2)" = "$(cat /root/login_test.hash)"')
+        # Put back root's original password field, which may be a locked one.
+        # Without a saved field, before(:context) failed before changing it, and
+        # restoring would set an empty password.
+        if on(host, 'test -s /root/login_test.hash', accept_all_exit_codes: true).exit_code.zero?
+          on(host, 'usermod -p "$(cat /root/login_test.hash)" root')
+          on(host, 'test "$(getent shadow root | cut -d: -f2)" = "$(cat /root/login_test.hash)"')
+        end
         on(host, 'rm -f /etc/securetty /root/login_test.exp /root/login_test.hash')
       end
 
