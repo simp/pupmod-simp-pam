@@ -198,7 +198,13 @@ useradd::securetty_entries:
 ```
 
 ``useradd::securetty_entries`` only applies where the ``useradd`` class is
-included.
+included, and needs ``simp/useradd`` 4.0.0 or later. Earlier versions ignore it
+and list ``tty0`` to ``tty4`` by default, so set ``useradd::securetty`` there
+instead, for example to ``['tty1']``.
+
+``useradd::securetty: ['ANY_SHELL']`` removes ``/etc/securetty``, which allows
+``root`` on every tty. Compilation fails if it is combined with
+``pam::login_securetty: true``.
 
 **WARNING:** if ``/etc/securetty`` lists no ttys, ``root`` cannot log in on any
 text or serial console. The module creates an empty file if there is none. Make

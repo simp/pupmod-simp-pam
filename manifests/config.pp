@@ -134,7 +134,16 @@ class pam::config {
   # edited. 'default=die' stops the stack before system-auth is reached: a
   # denied root login must not run on into 'pam_faillock.so authfail' and
   # record a failure for a correct password.
+  $_securetty_module = 'pam_securetty.so'
+
   if $pam::login_securetty {
+    # ANY_SHELL makes simp/useradd remove /etc/securetty, which would undo the
+    # restriction and fight with the exec below on every run
+    $_useradd_securetty = simplib::lookup('useradd::securetty', { 'default_value' => undef })
+    if $_useradd_securetty =~ Array and 'ANY_SHELL' in $_useradd_securetty {
+      fail("${module_name}: 'pam::login_securetty' cannot be true while 'useradd::securetty' contains 'ANY_SHELL', which removes /etc/securetty and so allows root on every tty. Unset one of them.")
+    }
+
     # pam_securetty allows root on every tty when /etc/securetty is missing. An
     # exec rather than a file resource, because simp/useradd may manage the file.
     exec { 'pam create empty /etc/securetty':
@@ -144,6 +153,7 @@ class pam::config {
 
     # 'noconsole' because pam_securetty otherwise also allows root on the kernel
     # consoles, whether or not /etc/securetty lists them
+    $_securetty_argument = 'noconsole'
     $_securetty_control = '[user_unknown=ignore success=ok ignore=ignore default=die]'
 
     augeas { 'pam login pam_securetty':
@@ -151,14 +161,14 @@ class pam::config {
       lens    => 'Pam.lns',
       context => '/files/etc/pam.d/login',
       changes => [
-        "rm *[module = 'pam_securetty.so']",
+        "rm *[module = '${_securetty_module}']",
         "ins 01 before *[type = 'auth'][1]",
         'set 01/type auth',
         "set 01/control '${_securetty_control}'",
-        'set 01/module pam_securetty.so',
-        'set 01/argument noconsole',
+        "set 01/module ${_securetty_module}",
+        "set 01/argument ${_securetty_argument}",
       ],
-      onlyif  => "match *[type = 'auth'][1][module = 'pam_securetty.so'][control = '${_securetty_control}'][argument = 'noconsole'] size == 0",
+      onlyif  => "match *[type = 'auth'][1][module = '${_securetty_module}'][control = '${_securetty_control}'][argument = '${_securetty_argument}'] size == 0",
       require => Exec['pam create empty /etc/securetty'],
     }
   }
@@ -167,8 +177,8 @@ class pam::config {
       incl    => '/etc/pam.d/login',
       lens    => 'Pam.lns',
       context => '/files/etc/pam.d/login',
-      changes => "rm *[module = 'pam_securetty.so']",
-      onlyif  => "match *[module = 'pam_securetty.so'] size > 0",
+      changes => "rm *[module = '${_securetty_module}']",
+      onlyif  => "match *[module = '${_securetty_module}'] size > 0",
     }
   }
 

@@ -36,12 +36,16 @@ describe 'pam::login_securetty' do
     context "on #{host}" do
       before(:context) do
         on(host, 'dnf install -y expect')
+        on(host, 'umask 077; getent shadow root | cut -d: -f2 > /root/login_test.hash')
         on(host, "echo 'root:#{password}' | chpasswd")
         on(host, 'rm -f /etc/securetty')
       end
 
       after(:context) do
-        on(host, 'rm -f /etc/securetty /root/login_test.exp')
+        # Put back root's original password field, which may be a locked one
+        on(host, 'usermod -p "$(cat /root/login_test.hash)" root')
+        on(host, 'test "$(getent shadow root | cut -d: -f2)" = "$(cat /root/login_test.hash)"')
+        on(host, 'rm -f /etc/securetty /root/login_test.exp /root/login_test.hash')
       end
 
       context 'when true, with no /etc/securetty' do

@@ -489,6 +489,27 @@ describe 'pam' do
         }
       end
 
+      context 'with useradd::securetty containing ANY_SHELL' do
+        let(:hieradata) { 'pam_useradd_securetty_any_shell' }
+
+        context 'with login_securetty = true' do
+          let(:params) { { login_securetty: true } }
+
+          it { is_expected.to compile.and_raise_error(%r{'pam::login_securetty' cannot be true while 'useradd::securetty' contains 'ANY_SHELL'}) }
+        end
+
+        context 'with login_securetty unset' do
+          it { is_expected.to compile.with_all_deps }
+        end
+      end
+
+      context 'with login_securetty = true and ttys in useradd::securetty' do
+        let(:hieradata) { 'pam_useradd_securetty_ttys' }
+        let(:params) { { login_securetty: true } }
+
+        it { is_expected.to compile.with_all_deps }
+      end
+
       context 'with login_securetty = false' do
         let(:params) { { login_securetty: false } }
 

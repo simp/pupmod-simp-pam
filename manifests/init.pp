@@ -260,6 +260,11 @@
 #     text or serial console. List the ttys to allow with
 #     ``useradd::securetty_entries``, and make sure that there is another way
 #     to administer the system first
+#   * ``useradd::securetty_entries`` needs ``simp/useradd`` 4.0.0 or later.
+#     Earlier versions ignore it; set ``useradd::securetty`` to an Array of
+#     ttys instead
+#   * Compilation fails if ``useradd::securetty`` contains ``ANY_SHELL``, which
+#     removes ``/etc/securetty``
 #   * Only ``login`` is covered: SSH, ``su``, ``sudo`` and graphical logins are
 #     not affected
 #
