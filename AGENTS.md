@@ -215,7 +215,7 @@ Module dependencies (from `metadata.json`):
 - `simp/simplib` `>= 4.9.0 < 6.0.0` (provides `simplib::lookup`,
   `simplib::assert_metadata`, `simplib::assert_optional_dependency`, the
   `Simplib::*` types, and the `login_defs` / `fips_enabled` facts)
-- `simp/useradd` `>= 0.2.2 < 3.0.0`
+- `simp/useradd` `>= 0.2.2 < 6.0.0`
 
 Optional dependencies (from `metadata.json` `simp.optional_dependencies`):
 
