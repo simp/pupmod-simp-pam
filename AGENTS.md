@@ -86,7 +86,8 @@ Private classes (call `assert_private()`):
 - **`pam::config` (`manifests/config.pp`)** — the bulk of file
   management: `pwquality.conf` (gated on OS capability flags,
   `config.pp`), `/etc/pam.d/{sudo,sudo-i,other,atd,crond}`, `faillock.conf` /
-  `pwhistory.conf` (gated, `config.pp`), declares
+  `pwhistory.conf` (gated, `config.pp`), the `pam_securetty` line in
+  `/etc/pam.d/login` (`$login_securetty`, edited in place with augeas), declares
   `::pam::auth { $pam::auth_sections }` (`config.pp`), and drives
   `authselect::custom_profile` + `class { 'authselect' }` when
   `$pam::use_authselect` (`config.pp`).
@@ -181,6 +182,18 @@ Private classes (call `assert_private()`):
 - **`pam::access::rule` and `pam::limits::rule` each `include` their parent
   class** (`access/rule.pp`, `limits/rule.pp`), so declaring a rule pulls
   in the `concat` target automatically.
+- **`root` and system accounts bypass `pam_access` unevenly, on purpose.** In
+  `auth.epp` the account phase exempts `uid < $uid` and the session phase only
+  `user = root`. `sudo` runs only the account phase of `system-auth`
+  (`sudo.epp`), so narrowing the first denies `sudo` to service accounts with
+  no rule, and widening the second lets them log in. `pam::use_netgroups` puts
+  an unconditional `pam_access` first in the account phase. All of this is
+  documented in `pam::access` and the README; keep them in step.
+- **`pam_securetty` fails open.** It allows `root` on every tty when
+  `/etc/securetty` is missing, and on the kernel consoles without `noconsole`.
+  `pam::login_securetty` (`config.pp`) therefore creates an empty file and
+  passes `noconsole`. It edits only `/etc/pam.d/login`: in `system-auth` or
+  `password-auth` it would also hit `su` and SSH.
 - **`pam::wheel` is not wired into `pam::config`** — it is a standalone class
   (`inherits pam`) that a consumer must `include` explicitly; the default
   `/etc/pam.d/su` templating for wheel is not applied just by including `pam`.
@@ -224,7 +237,7 @@ Optional dependencies (from `metadata.json` `simp.optional_dependencies`):
   (declared directly, not `assert_optional_dependency`-guarded).
 
 Fixture-only repositories (from `.fixtures.yml`, for test compilation, not
-runtime deps): `auditd`, `augeasproviders_core`, `augeasproviders_ssh`,
+runtime deps): `auditd`, `augeas_core`, `augeasproviders_core`, `augeasproviders_ssh`,
 `haveged`, `iptables`, `logrotate`, `pki`, `rsyslog`, `ssh`, `sssd`, `systemd`,
 `simp_options` (plus the runtime and optional deps above).
 

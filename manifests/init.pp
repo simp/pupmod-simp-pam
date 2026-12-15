@@ -230,6 +230,11 @@
 #   Default: false
 #   Set PAM up to use NIS netgroups.
 #
+#   * This also runs ``pam_access`` first in the ``account`` phase, for every
+#     user and service. ``root``, system accounts and ``cron`` jobs, which
+#     otherwise skip it there, then need a matching ``pam::access`` rule. See
+#     ``pam::access`` for what that means for ``root`` over SSH
+#
 # @param use_openshift
 #   Set PAM to work with OpenShift
 #
@@ -240,6 +245,28 @@
 #   The users for which TTY auditing is enabled
 #
 #   * Set to an empty Array to not audit TTY actions for any user
+#
+# @param login_securetty
+#   Whether ``/etc/pam.d/login`` restricts ``root`` to the ttys listed in
+#   ``/etc/securetty``, using ``pam_securetty``
+#
+#   * ``undef`` (the default) leaves ``/etc/pam.d/login`` alone
+#   * ``true`` adds ``pam_securetty.so noconsole`` as the first ``auth`` line.
+#     It also creates an empty ``/etc/securetty`` if there is none, because
+#     ``pam_securetty`` allows ``root`` everywhere when the file is missing
+#   * ``false`` removes the ``pam_securetty`` lines and leaves
+#     ``/etc/securetty`` alone
+#   * WARNING: with an empty ``/etc/securetty``, ``root`` cannot log in on any
+#     text or serial console. List the ttys to allow with
+#     ``useradd::securetty_entries``, and make sure that there is another way
+#     to administer the system first
+#   * ``useradd::securetty_entries`` needs ``simp/useradd`` 4.0.0 or later.
+#     Earlier versions ignore it; set ``useradd::securetty`` to an Array of
+#     ttys instead
+#   * Compilation fails if ``useradd::securetty`` contains ``ANY_SHELL``, which
+#     removes ``/etc/securetty``
+#   * Only ``login`` is covered: SSH, ``su``, ``sudo`` and graphical logins are
+#     not affected
 #
 # @param enable_ssh_agent_auth
 #   Install ``pam_ssh_agent_auth`` and enable it for ``sudo`` and ``sudo-i``
@@ -554,6 +581,7 @@ class pam (
   Boolean                         $enable_separator          = true,
   String[0]                       $separator                 = ',',
   Array[String[0]]                $tty_audit_users           = ['root'],
+  Optional[Boolean]               $login_securetty           = undef,
   Boolean                         $enable_ssh_agent_auth     = false,
   Stdlib::Absolutepath            $ssh_agent_auth_authorized_keys_command = '/usr/bin/sss_ssh_authorizedkeys',
   Pam::AuthSections               $auth_sections             = ['fingerprint', 'system', 'password', 'smartcard'],

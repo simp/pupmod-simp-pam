@@ -3,6 +3,21 @@
 # Use ``pam::access::rule`` to manage ``access.conf`` entries and remember
 # that **order matters** (first match wins)!
 #
+# Not every login is checked against these rules. With the ``*-auth`` files that
+# this module writes:
+#
+# * ``root`` skips ``pam_access`` in both the ``account`` and ``session``
+#   phases, so no rule applies to ``root``, not even a deny rule
+# * System accounts (UID below ``pam::uid``) skip it in the ``account`` phase
+#   but not in the ``session`` phase. They need a rule to log in, but not for
+#   services that only use the ``account`` phase, such as ``sudo``
+# * With ``pam::use_netgroups`` set to ``true``, ``pam_access`` runs first in the
+#   ``account`` phase for everyone. ``root`` is then only allowed from
+#   ``LOCAL``, by the ``allow_local_root`` rule, and needs its own rule to log in
+#   over SSH while ``default_deny`` is ``true``
+#
+# To restrict ``root`` at the console, use ``pam::login_securetty``.
+#
 # @param default_deny
 #   Add a "default deny" rule as the last match of the rule set
 #
