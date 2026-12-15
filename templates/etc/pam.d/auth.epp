@@ -220,6 +220,11 @@ account     required      pam_access.so accessfile=/etc/security/access.conf
 account     required      pam_faillock.so
 <% } -%>
 account     required      pam_unix.so broken_shadow
+<%-  # The 'uid <' exemption below is wider than the session phase's 'user =
+     # root' on purpose. Services such as sudo only run this phase, so narrowing
+     # it would deny sudo to system accounts with no pam::access rule, and
+     # widening the session one would let those accounts log in.
+-%>
 <% if $sssd { -%>
 <%   if $use_openshift { -%>
 account     [success=4 default=ignore] pam_succeed_if.so quiet shell = /usr/bin/oo-trap-user

@@ -92,6 +92,7 @@ The following parameters are available in the `pam` class:
 * [`use_openshift`](#-pam--use_openshift)
 * [`sssd`](#-pam--sssd)
 * [`tty_audit_users`](#-pam--tty_audit_users)
+* [`login_securetty`](#-pam--login_securetty)
 * [`enable_ssh_agent_auth`](#-pam--enable_ssh_agent_auth)
 * [`ssh_agent_auth_authorized_keys_command`](#-pam--ssh_agent_auth_authorized_keys_command)
 * [`su_content_extra`](#-pam--su_content_extra)
@@ -583,6 +584,11 @@ Data type: `Boolean`
 Default: false
 Set PAM up to use NIS netgroups.
 
+* This also runs ``pam_access`` first in the ``account`` phase, for every
+  user and service. ``root``, system accounts and ``cron`` jobs, which
+  otherwise skip it there, then need a matching ``pam::access`` rule. See
+  ``pam::access`` for what that means for ``root`` over SSH
+
 Default value: `false`
 
 ##### <a name="-pam--use_openshift"></a>`use_openshift`
@@ -610,6 +616,28 @@ The users for which TTY auditing is enabled
 * Set to an empty Array to not audit TTY actions for any user
 
 Default value: `['root']`
+
+##### <a name="-pam--login_securetty"></a>`login_securetty`
+
+Data type: `Optional[Boolean]`
+
+Whether ``/etc/pam.d/login`` restricts ``root`` to the ttys listed in
+``/etc/securetty``, using ``pam_securetty``
+
+* ``undef`` (the default) leaves ``/etc/pam.d/login`` alone
+* ``true`` adds ``pam_securetty.so noconsole`` as the first ``auth`` line.
+  It also creates an empty ``/etc/securetty`` if there is none, because
+  ``pam_securetty`` allows ``root`` everywhere when the file is missing
+* ``false`` removes the ``pam_securetty`` lines and leaves
+  ``/etc/securetty`` alone
+* WARNING: with an empty ``/etc/securetty``, ``root`` cannot log in on any
+  text or serial console. List the ttys to allow with
+  ``useradd::securetty_entries``, and make sure that there is another way
+  to administer the system first
+* Only ``login`` is covered: SSH, ``su``, ``sudo`` and graphical logins are
+  not affected
+
+Default value: `undef`
 
 ##### <a name="-pam--enable_ssh_agent_auth"></a>`enable_ssh_agent_auth`
 
@@ -1087,6 +1115,21 @@ Default value: `false`
 Use ``pam::access::rule`` to manage ``access.conf`` entries and remember
 that **order matters** (first match wins)!
 
+Not every login is checked against these rules. With the ``*-auth`` files that
+this module writes:
+
+* ``root`` skips ``pam_access`` in both the ``account`` and ``session``
+  phases, so no rule applies to ``root``, not even a deny rule
+* System accounts (UID below ``pam::uid``) skip it in the ``account`` phase
+  but not in the ``session`` phase. They need a rule to log in, but not for
+  services that only use the ``account`` phase, such as ``sudo``
+* With ``pam::use_netgroups`` set to ``true``, ``pam_access`` runs first in the
+  ``account`` phase for everyone. ``root`` is then only allowed from
+  ``LOCAL``, by the ``allow_local_root`` rule, and needs its own rule to log in
+  over SSH while ``default_deny`` is ``true``
+
+To restrict ``root`` at the console, use ``pam::login_securetty``.
+
 * **See also**
   * access.conf(5)
 
@@ -1255,6 +1298,9 @@ Default value: `$pam::su_content`
 
 These entries are the ``permission:users:origins`` sets as defined in
 ``access.conf(5)``.
+
+Rules do not apply to ``root``, and only partly to system accounts, unless
+``pam::use_netgroups`` is ``true``. See ``pam::access`` for the details.
 
 * **See also**
   * access.conf(5)

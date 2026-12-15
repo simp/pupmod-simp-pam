@@ -18,6 +18,8 @@
   * [Basic Usage](#basic-usage)
   * [Restricting System Logins (pam_access)](#restricting-system-logins-pam_access)
     * [Managing System Access](#managing-system-access)
+    * [Which Logins the Rules Apply To](#which-logins-the-rules-apply-to)
+    * [Restricting ``root`` at the Console](#restricting-root-at-the-console)
   * [Restricting Resource Usage (pam_limits)](#restricting-resource-usage-pam_limits)
   * [Restricting ``su`` to the ``wheel`` Group](#restricting-su-to-the-wheel-group)
   * [Managing /etc/security/faillock.conf](#managing-etcsecurityfaillockconf)
@@ -160,6 +162,52 @@ pam::access::users:
       permission: "-"
       order: 2001
 ```
+
+#### Which Logins the Rules Apply To
+
+``root`` and system accounts (UID below ``pam::uid``) are not checked against
+the rules in the same way as other users. ``pam::use_netgroups`` changes this,
+even on a system that has no netgroups:
+
+| User | ``pam::use_netgroups: false`` (default) | ``pam::use_netgroups: true`` |
+|---|---|---|
+| ``root`` | Never checked. No rule has any effect, including a deny rule | Checked in the ``account`` phase. Allowed from ``LOCAL`` by the built-in ``allow_local_root`` rule; needs its own rule for SSH |
+| System account | Checked in the ``session`` phase only. Needs a rule to log in, but not to use ``sudo``, which skips that phase | Checked in both phases |
+| Other users | Checked in both phases | Checked in both phases |
+
+With ``pam::use_netgroups: true``, allow ``root`` over SSH (which
+``sshd`` must also permit) with:
+
+```yaml
+pam::access::users:
+  root:
+    origins:
+      - ALL
+```
+
+#### Restricting ``root`` at the Console
+
+``pam::access`` rules do not restrict ``root`` at the console by default. To
+limit ``root`` to the ttys listed in ``/etc/securetty``, set
+``pam::login_securetty``, and list the ttys with the ``simp/useradd`` module:
+
+```yaml
+pam::login_securetty: true
+useradd::securetty_entries:
+  tty1: {}
+```
+
+``useradd::securetty_entries`` only applies where the ``useradd`` class is
+included.
+
+**WARNING:** if ``/etc/securetty`` lists no ttys, ``root`` cannot log in on any
+text or serial console. The module creates an empty file if there is none. Make
+sure that there is another way to administer the system first.
+
+This adds ``pam_securetty`` to ``/etc/pam.d/login``, so it covers text and
+serial console logins only. SSH, ``su``, ``sudo`` and graphical logins are not
+affected. Set the parameter to ``false`` to remove the restriction; unsetting it
+leaves ``/etc/pam.d/login`` as it is.
 
 ### Restricting Resource Usage (pam_limits)
 

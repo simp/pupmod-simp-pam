@@ -3,6 +3,9 @@
 # These entries are the ``permission:users:origins`` sets as defined in
 # ``access.conf(5)``.
 #
+# Rules do not apply to ``root``, and only partly to system accounts, unless
+# ``pam::use_netgroups`` is ``true``. See ``pam::access`` for the details.
+#
 # @see access.conf(5)
 #
 # @example Add administrator group access

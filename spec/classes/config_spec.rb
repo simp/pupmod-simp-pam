@@ -459,6 +459,47 @@ describe 'pam' do
         end
       end
 
+      context 'with login_securetty unset' do
+        it { is_expected.not_to contain_augeas('pam login pam_securetty') }
+        it { is_expected.not_to contain_exec('pam create empty /etc/securetty') }
+      end
+
+      context 'with login_securetty = true' do
+        let(:params) { { login_securetty: true } }
+
+        it { is_expected.to compile.with_all_deps }
+        it {
+          is_expected.to contain_exec('pam create empty /etc/securetty')
+            .with_creates('/etc/securetty')
+            .that_comes_before('Augeas[pam login pam_securetty]')
+        }
+        it {
+          is_expected.to contain_augeas('pam login pam_securetty')
+            .with_incl('/etc/pam.d/login')
+            .with_changes(
+              [
+                "rm *[module = 'pam_securetty.so']",
+                "ins 01 before *[type = 'auth'][1]",
+                'set 01/type auth',
+                "set 01/control '[user_unknown=ignore success=ok ignore=ignore default=die]'",
+                'set 01/module pam_securetty.so',
+                'set 01/argument noconsole',
+              ],
+            )
+        }
+      end
+
+      context 'with login_securetty = false' do
+        let(:params) { { login_securetty: false } }
+
+        it { is_expected.to compile.with_all_deps }
+        it { is_expected.not_to contain_exec('pam create empty /etc/securetty') }
+        it {
+          is_expected.to contain_augeas('pam login pam_securetty')
+            .with_changes("rm *[module = 'pam_securetty.so']")
+        }
+      end
+
       context 'with empty auth_sections' do
         let(:params) { { auth_sections: [] } }
 

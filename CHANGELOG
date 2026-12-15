@@ -1,3 +1,12 @@
+* Tue Dec 15 2026 Mike Riddle <mike@sicura.us> - 9.8.0
+- Add `pam::login_securetty`. Set it to `true` to restrict `root` console
+  logins to the ttys listed in `/etc/securetty`, with `pam_securetty` in
+  `/etc/pam.d/login`. An empty `/etc/securetty` is created if there is none,
+  which denies `root` on every text and serial console. Unset by default,
+  which changes nothing
+- Document which `pam::access` rules apply to `root` and to system accounts,
+  and how `pam::use_netgroups` changes that
+
 * Tue Dec 15 2026 Mike Riddle <mike@sicura.us> - 9.7.1
 - Allow simp/useradd 5.x
 

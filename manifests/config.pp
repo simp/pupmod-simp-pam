@@ -130,6 +130,48 @@ class pam::config {
     ;
   }
 
+  # /etc/pam.d/login belongs to util-linux, so only the pam_securetty line is
+  # edited. 'default=die' stops the stack before system-auth is reached: a
+  # denied root login must not run on into 'pam_faillock.so authfail' and
+  # record a failure for a correct password.
+  if $pam::login_securetty {
+    # pam_securetty allows root on every tty when /etc/securetty is missing. An
+    # exec rather than a file resource, because simp/useradd may manage the file.
+    exec { 'pam create empty /etc/securetty':
+      command => '/usr/bin/install -m 0600 /dev/null /etc/securetty',
+      creates => '/etc/securetty',
+    }
+
+    # 'noconsole' because pam_securetty otherwise also allows root on the kernel
+    # consoles, whether or not /etc/securetty lists them
+    $_securetty_control = '[user_unknown=ignore success=ok ignore=ignore default=die]'
+
+    augeas { 'pam login pam_securetty':
+      incl    => '/etc/pam.d/login',
+      lens    => 'Pam.lns',
+      context => '/files/etc/pam.d/login',
+      changes => [
+        "rm *[module = 'pam_securetty.so']",
+        "ins 01 before *[type = 'auth'][1]",
+        'set 01/type auth',
+        "set 01/control '${_securetty_control}'",
+        'set 01/module pam_securetty.so',
+        'set 01/argument noconsole',
+      ],
+      onlyif  => "match *[type = 'auth'][1][module = 'pam_securetty.so'][control = '${_securetty_control}'][argument = 'noconsole'] size == 0",
+      require => Exec['pam create empty /etc/securetty'],
+    }
+  }
+  elsif $pam::login_securetty == false {
+    augeas { 'pam login pam_securetty':
+      incl    => '/etc/pam.d/login',
+      lens    => 'Pam.lns',
+      context => '/files/etc/pam.d/login',
+      changes => "rm *[module = 'pam_securetty.so']",
+      onlyif  => "match *[module = 'pam_securetty.so'] size > 0",
+    }
+  }
+
   # Transitional cleanup for the authconfig shim removed in 9.2.0.
   #
   # Earlier versions replaced /usr/sbin/authconfig and /usr/sbin/authconfig-tui
